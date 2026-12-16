@@ -82,8 +82,9 @@ class App {
     const s = this.st.sel, F = this.F, P = this.P;
     const path = this.path();
     if (path.length > 1) { const set = new Set([...path, ...this.coParents()]); if (set.has(0) || set.has(1)) { set.add(0); set.add(1); } return set; }
-    const own = P[s].blood ? s : P[s].sp;
-    return new Set([s, ...F.up(own).flatMap((i) => [i, ...F.mates(i)]), ...F.kids(s), ...(P[s].blood ? F.sib(s) : [])]);
+    // чоловік чи дружина, що прийшли в родину: світяться пара й діти, а не предки пари
+    if (!P[s].blood) return new Set([s, ...F.mates(s), ...F.kids(s)]);
+    return new Set([s, ...F.up(s).flatMap((i) => [i, ...F.mates(i)]), ...F.kids(s), ...F.sib(s)]);
   }
   focus() { const st = this.st; return st.sel >= 0 ? this.lit() : st.mode === 'fam' ? new Set(this.fam(st.fam)) : st.mode === 'branch' ? new Set(this.branchIds(st.br)) : null; }
 
@@ -291,7 +292,8 @@ class App {
     this.leafEl.forEach((e) => { e.style.opacity = F && !F.has(+e.dataset.id) ? 0.3 : 1; });
     $('wood').style.opacity = F ? 0.55 : 1;
     // золота лінія: від мене до людини, а якщо мене не обрано — від людини до коріння
-    const own = sel ? (P[st.sel].blood ? st.sel : P[st.sel].sp) : -1;
+    // золота лінія до коріння — лише для тих, хто народився в роду; чоловік чи дружина її не мають
+    const own = sel && P[st.sel].blood ? st.sel : -1;
     const d = !sel ? '' : path.length > 1 ? this.T.route(path) : own >= 0 ? this.T.route(this.F.up(own)) : '';
     $('route-o').setAttribute('d', d); $('route-i').setAttribute('d', d);
     // шапка, смуга, навігація
