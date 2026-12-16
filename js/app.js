@@ -36,7 +36,7 @@ class App {
     // під час розробки — тестовий ключ Turnstile, що завжди пропускає
     this.form = new AddForm({ F: this.F, api: API, siteKey: DEV ? '1x00000000000000000000AA' : TURNSTILE_SITE_KEY, photo: (i) => this.photo(i), me: () => this.me });
     this.build(); this.wire();
-    $('total').textContent = this.F.plural(P.length, 'людина', 'людини', 'людей') + ', п’ять поколінь';
+    this.drawTotal();
     this.goAll(0);
     if (!memory.seen()) this.who.open(this.me);
   }
@@ -44,6 +44,17 @@ class App {
   photo(i) { return API + '/photo/' + encodeURIComponent(this.P[i].key) + '?v=' + this.P[i].ph; }
   face(i) { const p = this.P[i]; return p.ph ? '<img alt="" src="' + this.photo(i) + '">' : '<i>' + esc(p.n[0]) + '</i>'; }
 
+  // підпис під назвою: скільки людей і поколінь, а нижче — скільки дітей, онуків, правнуків мали засновники
+  drawTotal() {
+    const P = this.F.P, pl = this.F.plural, by = [], mates = P.filter((p) => !p.blood && p.g > 0).length;
+    for (const p of P) if (p.blood || p.g === 0) by[p.g] = (by[p.g] || 0) + 1;
+    const n = by.length, WORD = ['', 'одне', 'два', 'три', 'чотири', 'п’ять', 'шість', 'сім', 'вісім', 'дев’ять', 'десять'];
+    $('total').textContent = pl(P.length, 'людина', 'людини', 'людей') + ', ' + (WORD[n] || n) + ' ' + (n === 1 ? 'покоління' : n < 5 ? 'покоління' : 'поколінь');
+    const name = (g) => (g === 1 ? ['дитина', 'дитини', 'дітей'] : ['внук', 'внуки', 'внуків'].map((w) => (g === 2 ? 'о' + w.slice(1) : 'пра'.repeat(g - 2) + w)));
+    const parts = by.slice(1).map((c, i) => '<b>' + pl(c, ...name(i + 1)).replace(' ', '</b> '));
+    const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' і ' + parts[parts.length - 1] : parts.join('');
+    $('gens').innerHTML = parts.length ? (by[0] === 2 ? 'Прадід і прабаба' : 'Засновники роду') + ' мали ' + list + '.' + (mates ? ' А ще <b>' + mates + '</b>&nbsp;— чоловіки й дружини, що стали родиною.' : '') : '';
+  }
   // ---------- хто до чого належить
   fam(i) { const out = [i, ...this.F.mates(i)]; this.F.kids(i).forEach((k) => out.push(...this.fam(k))); return out; }
   famRoot(id) { const P = this.P, b = P[id].blood ? id : P[id].sp, a = this.F.up(b); return a.length >= 3 ? a[a.length - 3] : -1; }
@@ -55,13 +66,22 @@ class App {
   minGap(ids) { const ns = ids.map((i) => this.at.get(i)); let m = 1e9; for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) m = Math.min(m, Math.hypot(ns[i].x - ns[j].x, ns[i].y - ns[j].y)); return m; }
   // шлях від мене до вибраної людини (порожній, якщо мене не обрано або вибрано себе)
   path() { const s = this.st.sel; return s >= 0 && this.me >= 0 && this.me !== s ? this.F.kin(this.me, s).path : []; }
+  // лінія йде через одного з батьків; другий з батьків світиться поруч, бо дитина — їхня спільна
+  coParents() {
+    const key = this.me + ':' + this.st.sel + ':' + this.P.length; if (this._co && this._co.key === key) return this._co.set;
+    const p = this.path(), F = this.F, set = new Set();
+    for (let i = 0; i + 1 < p.length; i++) for (const [c, up] of [[p[i + 1], p[i]], [p[i], p[i + 1]]]) { const ps = F.parents(c); if (ps.includes(up)) for (const q of ps) if (!p.includes(q)) set.add(q); }
+    this._co = { key, set }; return set;
+  }
+  // усі, хто на лінії: сама лінія й другі батьки
+  lineIds() { const p = this.path(); return p.length > 1 ? [...p, ...this.coParents()].filter((i) => this.onPath(i)) : []; }
   // люди на лінії, яких показуємо збільшеними й з підписом (засновники лишаються внизу, біля коріння)
-  onPath(id) { const p = this.path(); return p.length > 1 && p.includes(id) && (this.P[id].g > 0 || id === this.me || id === this.st.sel); }
+  onPath(id) { const p = this.path(); return p.length > 1 && (p.includes(id) || this.coParents().has(id)) && (this.P[id].g > 0 || id === this.me || id === this.st.sel); }
   // хто світиться, коли вибрано людину: уся лінія від мене, а без мене — предки, діти, брати й сестри
   lit() {
     const s = this.st.sel, F = this.F, P = this.P;
     const path = this.path();
-    if (path.length > 1) { const set = new Set(path); if (set.has(0) || set.has(1)) { set.add(0); set.add(1); } return set; }
+    if (path.length > 1) { const set = new Set([...path, ...this.coParents()]); if (set.has(0) || set.has(1)) { set.add(0); set.add(1); } return set; }
     const own = P[s].blood ? s : P[s].sp;
     return new Set([s, ...F.up(own).flatMap((i) => [i, ...F.mates(i)]), ...F.kids(s), ...(P[s].blood ? F.sib(s) : [])]);
   }
@@ -216,7 +236,7 @@ class App {
     const s = this.phone, id = this.st.sel, path = this.path();
     const cardH = s ? $('card').offsetHeight : 0;
     if (path.length > 1) {
-      const on = path.filter((i) => this.onPath(i));
+      const on = this.lineIds();
       this.view.fit(this.boxOf(on, 30, 30), s ? [34, 6, cardH + 24, 6] : [60, 440, 90, 40], s ? 0.8 : 1, ms);
       return;
     }
@@ -249,7 +269,7 @@ class App {
   // але сусіди на лінії не мають закривати одне одного: тоді портрет росте лише до відстані між ними
   ptScales() {
     const k = this.view.v.k, want = this.phone ? 40 : 48, out = new Map();
-    const on = this.path().filter((i) => this.onPath(i)).map((i) => this.at.get(i)).filter(Boolean);
+    const on = this.lineIds().map((i) => this.at.get(i)).filter(Boolean);
     for (const n of on) {
       let lim = Infinity;
       for (const o of on) if (o !== n) lim = Math.min(lim, Math.hypot(n.x - o.x, n.y - o.y) * k * 1.15);
@@ -334,7 +354,7 @@ class App {
       const f = faces.find((q) => q.key === id); if (!f || f.x < box[0] || f.x > box[2] || f.y < box[1] || f.y > box[3]) return null;
       const [w, h] = this.labelSize(id, short.has(id), ya(id)); return { key: id, x: f.x, y: f.y, rx: f.rx, ry: f.ry, w, h };
     };
-    const named = st.sel >= 0 ? (line ? path.filter((i) => this.onPath(i)) : [...F].filter((i) => this.P[i].g > 0)) : st.names ? [...F] : (st.mode === 'all' && k >= 0.55 ? faces.map((f) => f.key) : []);
+    const named = st.sel >= 0 ? (line ? this.lineIds() : [...F].filter((i) => this.P[i].g > 0)) : st.names ? [...F] : (st.mode === 'all' && k >= 0.55 ? faces.map((f) => f.key) : []);
     for (const id of named) { const it = nameItem(id); if (it) items.push(it); }
     const pqs = st.sel >= 0 ? [] : st.mode === 'all' && k < 0.55 ? this.T.B.map((b) => ['b' + b.i, b.i]) : st.mode === 'branch' && !st.names ? this.F.kids(st.br).map((i) => ['f' + i, i]) : [];
     for (const [key, i] of pqs) {
@@ -399,13 +419,13 @@ window.PROBE = () => {
   const line = app.path().length > 1;
   const act = line ? [] : app.st.names || app.st.sel >= 0 ? Fc.filter((p) => !p.dim && !under(p.r)) : [];
   const chain = (card ? q('#card .c-chain button') : []).map((e) => R(e)).filter((r) => r.width < 44 || r.height < 44).length;
-  const pf = line ? app.path().filter((i) => app.onPath(i)).map((i) => ({ t: app.P[i].n, r: R(app.faceEl.get(i)) })) : [];
+  const pf = line ? app.lineIds().map((i) => ({ t: app.P[i].n, r: R(app.faceEl.get(i)) })) : [];
   const covered = [];
   for (let i = 0; i < pf.length; i++) for (let j = i + 1; j < pf.length; j++) { const a = pf[i].r, b = pf[j].r, ov = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); if (ov > 0.3 * Math.min(a.width * a.height, b.width * b.height)) covered.push(pf[i].t + ' і ' + pf[j].t); }
   const tight = [];
   for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) { const a = act[i].r, b = act[j].r, d = Math.hypot((a.left + a.right - b.left - b.right) / 2, (a.top + a.bottom - b.top - b.bottom) / 2); if (d < 44) tight.push(act[i].t + ' і ' + act[j].t + ' ' + Math.round(d) + 'px'); }
   // у режимі лінії: усі люди на лінії видно на екрані й не під карткою
-  const hidden = app.path().filter((i) => app.onPath(i)).filter((i) => { const r = R(app.faceEl.get(i)); return !inn(r) || under(r) || r.left < V.left || r.right > V.right || r.top < V.top || r.bottom > V.bottom; }).map((i) => app.P[i].n);
+  const hidden = app.lineIds().filter((i) => { const r = R(app.faceEl.get(i)); return !inn(r) || under(r) || r.left < V.left || r.right > V.right || r.top < V.top || r.bottom > V.bottom; }).map((i) => app.P[i].n);
   return { drift, labels: L.length, overlaps: over, clipped: clip, onFaces: onf, targets: act.length, minFace: act.length ? Math.round(Math.min(...act.map((p) => p.r.width))) : null, tight, hidden, covered, smallChain: chain, k: +v.k.toFixed(3) };
 };
 

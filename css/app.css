@@ -11,7 +11,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #1f5fa8; outline-
 #crown-world { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; --ik: 4; }
 #wood, #leafc { position: absolute; pointer-events: none; transition: opacity .35s; }
 #names, #plaques { position: absolute; left: 0; top: 0; z-index: 6; }
-#route { z-index: 1; }
+/* лінія під портретами: іде за фото, а не по них */
+#route { z-index: 0; }
 #leaves > span { position: absolute; width: 202px; height: 202px; margin: -101px 0 0 -101px; pointer-events: none; transition: opacity .35s; }
 
 /* портрет */
@@ -56,6 +57,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid #1f5fa8; outline-
 .title h1 { margin: 0; font: 400 66px/1.02 'Ruslan Display', Georgia, serif; color: var(--brown); }
 .title p { margin: 14px 0 0; font-size: 20px; line-height: 1.3; color: #5f3526; }
 .title p span { display: inline-block; }
+.title #gens { max-width: 300px; margin-top: 18px; font-size: 18px; line-height: 1.4; }
+.title #gens b { color: var(--brown); font-weight: 800; }
+#app.phone .title #gens { display: none; }
 #app:not([data-mode="all"]) .title, #app.sel .title { opacity: 0; }
 .chip { order: 3; display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 4px 16px; border: 0; border-radius: 30px; background: var(--cream); font: 500 16px/1.1 'Alegreya Sans', sans-serif; text-align: left; cursor: pointer; }
 .chip b { font-size: 18px; }
