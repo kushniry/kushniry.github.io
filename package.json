@@ -1,0 +1,12 @@
+{
+  "name": "kushniry-tree",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/dev-server.js",
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

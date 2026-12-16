@@ -2,26 +2,82 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#D9CAB3">
+<meta name="theme-color" content="#d9cab3">
 <title>Живе дерево роду</title>
 <link rel="icon" href="data:,">
-<style>
-  :root { color-scheme: light; }
-  body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; box-sizing: border-box; padding: 24px; background: #D9CAB3; color: #4A1A16; font-family: Georgia, 'Times New Roman', serif; text-align: center; }
-  main { max-width: 34rem; }
-  h1 { font-size: clamp(30px, 8vw, 52px); line-height: 1.15; margin: 0 0 16px; }
-  p { font-size: clamp(17px, 4.5vw, 21px); line-height: 1.5; margin: 0 0 8px; }
-  .hello { margin-top: 28px; padding-top: 20px; border-top: 2px solid #B0863E; font-size: 16px; }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Ruslan+Display&display=swap">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<main>
-  <h1>Живе дерево роду</h1>
-  <p>Родинне дерево Кушнірів готується.</p>
-  <p>Скоро воно з’явиться на цій сторінці.</p>
-  <p class="hello">Hello, World! QR-код працює.</p>
-</main>
+<div id="app" data-mode="all">
+  <div id="crown-view">
+    <div id="crown-world">
+      <canvas id="wood" aria-hidden="true"></canvas>
+      <canvas id="leafc" aria-hidden="true"></canvas>
+      <div id="leaves" aria-hidden="true"></div>
+      <svg id="route" aria-hidden="true" width="1" height="1"><path id="route-o"/><path id="route-i"/></svg>
+      <div id="faces"></div>
+      <div id="names" aria-hidden="true"></div>
+      <div id="plaques"></div>
+    </div>
+  </div>
+
+  <header id="head">
+    <div class="title">
+      <h1>Живе дерево роду</h1>
+      <p><span>Родина Кушнірів:&nbsp;</span><span id="total"></span></p>
+    </div>
+    <button id="me" class="chip" type="button"><span class="chip-t"><b>Хто ви?</b><br>Обрати себе</span></button>
+    <div class="search">
+      <label><span class="sr">Знайти людину</span><input id="q" type="search" placeholder="Знайти людину" autocomplete="off"></label>
+      <div id="found" hidden></div>
+    </div>
+  </header>
+
+  <div id="bar" hidden>
+    <button id="back" type="button"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg><span id="back-t">Усе дерево</span></button>
+    <div id="bar-t"></div>
+  </div>
+
+  <nav id="nav" aria-label="Рух деревом">
+    <div id="steps" hidden>
+      <button id="prev" type="button" aria-label="Попередня"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button>
+      <span id="step-t"></span>
+      <button id="next" type="button" aria-label="Наступна"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M8 4l6 6-6 6"/></svg></button>
+    </div>
+    <button id="find-me" class="pill" type="button">Знайти мене</button>
+    <button id="all" class="pill dark" type="button" hidden>Усе дерево</button>
+  </nav>
+  <section id="card" hidden aria-label="Картка людини" aria-live="polite"></section>
+
+  <div id="who" hidden role="dialog" aria-modal="true" aria-labelledby="who-h">
+    <div class="who-box">
+      <h2 id="who-h">Хто ви?</h2>
+      <p id="who-t"></p>
+      <label><span class="sr">Ваше ім’я</span><input id="who-q" type="search" placeholder="Почніть писати своє ім’я" autocomplete="off"></label>
+      <div id="who-list"></div>
+      <div class="who-acts"><button id="who-skip" type="button" data-act="skip">Просто подивитися</button><button id="who-none" type="button" data-act="none">Мене тут немає</button></div>
+    </div>
+  </div>
+  <div id="add" hidden role="dialog" aria-modal="true" aria-labelledby="add-h">
+    <div id="add-box" class="add-box"></div>
+    <div id="add-ts"></div>
+  </div>
+  <div id="loading">Завантажуємо дерево…</div>
+  <div id="old" hidden><p><b>Цей браузер застарий для дерева.</b><br>Оновіть систему телефона або відкрийте сторінку в іншому браузері, наприклад Chrome чи Safari.</p></div>
+</div>
+<script>
+// старий браузер (до 2020 року) не прочитає код дерева: тоді чесно кажемо, що робити, а не вантажимо без кінця
+(function () {
+  var ok = !!(window.fetch && window.ResizeObserver && window.Promise && 'noModule' in document.createElement('script'));
+  try { new Function('var a = { b: 1 }; return a?.b ?? 0'); } catch (e) { ok = false; }
+  if (!ok) { document.getElementById('old').hidden = false; document.getElementById('loading').style.display = 'none'; }
+})();
+</script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
